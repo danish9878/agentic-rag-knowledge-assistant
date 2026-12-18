@@ -16,15 +16,17 @@ context before answering, via tool-calling.
 ## Stack
 
 - Runtime/framework: Node.js (v20+), NestJS, TypeScript (CommonJS modules)
-- Queue/cache: Redis + BullMQ (async ingestion jobs, caching, conversation sessions)
+- Queue/cache: Redis + BullMQ (async ingestion jobs, caching, conversation sessions).
+  BullMQ talks to Redis through `ioredis` (required dependency).
 - Vector store: Qdrant (self-hosted via Docker)
-- Metadata + chat history: MongoDB (Atlas free tier)
+- Metadata + chat history: MongoDB (Atlas free tier), via Mongoose (@nestjs/mongoose)
 - Embeddings: local open-source model (sentence-transformers family). Embedding
   component design still open (Python sidecar vs. Node-native); do not assume until decided.
 - LLM: Claude API (Anthropic) for the agent
 - File storage: local filesystem for v1, behind a storage interface so an S3 adapter
   is a drop-in swap later
-- Infra: Docker, Kubernetes (k3d/kind locally), GitHub Actions CI
+- Infra: Docker, Kubernetes (k3d/kind locally), GitHub Actions CI. Local dependencies
+  (Redis, and later Qdrant) run via docker-compose.
 - Testing: Jest
 
 ## Architecture — three flows
@@ -42,18 +44,69 @@ context before answering, via tool-calling.
    stored full in MongoDB; last N turns passed to the agent; fresh retrieval runs on
    every question (history gives continuity, retrieval gives grounding).
 
+## Project structure and progress
+
+Built in dependency order. Status as of the latest commit:
+
+- `src/config/` — DONE. Typed config factory (`configuration.ts`) + Joi validation
+  (`validation.ts`). `@nestjs/config` registered globally in `app.module.ts`, reads
+  `.env`, fails fast on missing required vars (API_KEY, MONGODB_URI, ANTHROPIC_API_KEY).
+- `src/storage/` — DONE. `StorageService` abstract contract + `LocalStorageService`
+  implementation, wired via `StorageModule` ({ provide: StorageService, useClass:
+  LocalStorageService }). The swap point for S3 later. Uploaded files land in `./storage`
+  (gitignored).
+- `src/documents/` — DONE. Mongoose schema (`DocumentRecord`, status enum
+  pending/processing/processed/failed), `DocumentsService` (repository-style data
+  access + `ingest`), `DocumentsController` (POST upload, GET list, GET by id), response
+  DTO. Upload saves the file via storage, creates a PENDING record, enqueues an
+  ingestion job.
+- `src/ingestion/` — IN PROGRESS. BullMQ queue + worker. `ingestion.constants.ts`
+  (queue name, job name, payload shape), `IngestionService` (producer: enqueues with
+  retries/backoff), `IngestionProcessor` (worker: flips status PENDING -> PROCESSING ->
+  PROCESSED/FAILED). The extract -> chunk -> embed -> upsert stages are placeholders to
+  be filled next. Worker runs in the same process as the API for v1 (split into its own
+  deployment is a K8s-phase item).
+
+Root infrastructure in `app.module.ts`: ConfigModule (global), MongooseModule.forRootAsync,
+BullModule.forRootAsync, plus the feature modules whose lifecycle must boot with the app
+(IngestionModule, so its worker starts).
+
+Not yet built: retrieval + agent, chat/API layer (chat + conversations controllers),
+health probes, Swagger, API-key guard, infra (Dockerfile, K8s, CI).
+
 ## Conventions
 
 - NestJS module pattern: group by feature (module + controller + service). Business
   logic lives in services, not controllers.
+- Module imports: import a module only where you use its exports. Root-level `forRoot`
+  infrastructure (config, DB connection, queue connection) and modules that must boot
+  with the app (the ingestion worker) go in `app.module.ts`; leaf feature modules
+  (e.g. StorageModule) are imported by their one consumer, not the root.
 - Validation: DTOs with class-validator on every input.
 - Config: all secrets and settings via environment variables (@nestjs/config). Never
-  hardcode. `.env` is gitignored; keep `.env.example` in sync.
+  hardcode. `.env` is gitignored; keep `.env.example` in sync. Keep the Joi schema,
+  `.env.example`, and `configuration.ts` in sync — drift between them causes silent
+  misconfig.
 - API docs: Swagger/OpenAPI auto-generated.
 - Commits: Conventional Commits (feat, fix, chore, docs, refactor, test, ci).
 - Formatting/linting: oxlint + Prettier; enforced via Husky + lint-staged pre-commit
   and commitlint on commit messages.
 - No em dashes in generated content.
+
+## Implementation notes
+
+- Intentional circular dependency: DocumentsModule and IngestionModule import each
+  other via `forwardRef(() => ...)`. IngestionModule needs DocumentsService (the worker
+  updates document status); DocumentsModule needs IngestionService (the upload
+  controller enqueues a job). This is the idiomatic NestJS resolution for a genuine
+  two-way module need; it is deliberate, not an accident. Do not "fix" it by removing
+  the forwardRef.
+- Job payloads carry only the documentId, not the whole document. The worker reads
+  fresh state from Mongo, so jobs stay small and never act on stale snapshots.
+- Storage keys are a random UUID + original extension, never the original filename
+  (avoids collisions and path-traversal; the original name is kept in the Mongo record).
+- The schema class is named `DocumentRecord`, not `Document`, to avoid collisions with
+  Mongoose's and the DOM's `Document` types.
 
 ## Constraints for v1 (do NOT build these yet)
 
