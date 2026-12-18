@@ -40,7 +40,9 @@
     "bullmq": "^6.7.16",
     "ioredis": "^6.2.0",
     "joi": "^18.2.9",
+    "mammoth": "^1.13.1",
     "mongoose": "^9.13.6",
+    "pdf-parse": "^2.4.5",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },

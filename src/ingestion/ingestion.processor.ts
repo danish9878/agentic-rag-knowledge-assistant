@@ -4,12 +4,18 @@ import { Job } from 'bullmq';
 import { INGESTION_QUEUE, ProcessDocumentJobData } from './ingestion.constants';
 import { DocumentsService } from '../documents/documents.service';
 import { DocumentStatus } from '../documents/schemas/document.schema';
+import { StorageService } from '../storage/storage.service';
+import { ExtractionService } from '../extraction/extraction.service';
 
 @Processor(INGESTION_QUEUE)
 export class IngestionProcessor extends WorkerHost {
   private readonly logger = new Logger(IngestionProcessor.name);
 
-  constructor(private readonly documentsService: DocumentsService) {
+  constructor(
+    private readonly documentsService: DocumentsService,
+    private readonly storageService: StorageService,
+    private readonly extractionService: ExtractionService,
+  ) {
     super();
   }
 
@@ -31,10 +37,17 @@ export class IngestionProcessor extends WorkerHost {
         DocumentStatus.PROCESSING,
       );
 
-      // --- pipeline stages go here in later steps ---
-      // extract text -> chunk -> embed -> upsert vectors
-      // for now, we just simulate completion.
-      this.logger.log(`(placeholder) would extract/chunk/embed ${documentId}`);
+      // Stage 1: extract text
+      const buffer = await this.storageService.read(doc.storageKey);
+      const extracted = await this.extractionService.extract(
+        buffer,
+        doc.mimeType,
+      );
+      this.logger.log(
+        `Extracted ${extracted.text.length} chars from ${documentId}` +
+          (extracted.pageCount ? ` (${extracted.pageCount} pages)` : ''),
+      );
+      // --- next stages: chunk -> embed -> upsert (placeholders) ---
 
       await this.documentsService.updateStatus(
         documentId,
