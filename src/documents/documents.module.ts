@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { DocumentsService } from './documents.service';
 import {
@@ -7,6 +7,7 @@ import {
 } from './schemas/document.schema';
 import { DocumentsController } from './documents.controller';
 import { StorageModule } from '../storage/storage.module';
+import { IngestionModule } from '../ingestion/ingestion.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { StorageModule } from '../storage/storage.module';
       { name: DocumentRecord.name, schema: DocumentRecordSchema },
     ]),
     StorageModule,
+    forwardRef(() => IngestionModule),
   ],
   controllers: [DocumentsController],
   providers: [DocumentsService],

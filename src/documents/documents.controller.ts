@@ -7,7 +7,6 @@ import {
   UseInterceptors,
   ParseFilePipe,
   MaxFileSizeValidator,
-  FileTypeValidator,
   NotFoundException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -15,6 +14,7 @@ import { DocumentsService } from './documents.service';
 import { DocumentResponseDto } from './dto/document-response.dto';
 import { DocumentRecordDocument } from './schemas/document.schema';
 import { BadRequestException } from '@nestjs/common';
+import { IngestionService } from '../ingestion/ingestion.service';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_MIME_TYPES = [
@@ -27,7 +27,10 @@ const ALLOWED_MIME_TYPES = [
 
 @Controller('documents')
 export class DocumentsController {
-  constructor(private readonly documentsService: DocumentsService) {}
+  constructor(
+    private readonly documentsService: DocumentsService,
+    private readonly ingestionService: IngestionService,
+  ) {}
 
   @Post()
   @UseInterceptors(FileInterceptor('file'))
@@ -45,6 +48,7 @@ export class DocumentsController {
       );
     }
     const doc = await this.documentsService.ingest(file);
+    await this.ingestionService.enqueueDocument(doc._id.toString());
     return this.toDto(doc);
   }
 
