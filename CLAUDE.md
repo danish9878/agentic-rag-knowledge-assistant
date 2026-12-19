@@ -20,8 +20,12 @@ context before answering, via tool-calling.
   BullMQ talks to Redis through `ioredis` (required dependency).
 - Vector store: Qdrant (self-hosted via Docker)
 - Metadata + chat history: MongoDB (Atlas free tier), via Mongoose (@nestjs/mongoose)
-- Embeddings: local open-source model (sentence-transformers family). Embedding
-  component design still open (Python sidecar vs. Node-native); do not assume until decided.
+- Embeddings: DECIDED for v1: Node-native, in-process, via `@huggingface/transformers`
+  (Transformers.js, ONNX runtime) with `Xenova/all-MiniLM-L6-v2` (384 dimensions, mean
+  pooling, normalized). Behind an `EmbeddingService` interface. Python sidecar and
+  hosted APIs (Voyage AI / OpenAI) were considered; hosted API is the documented v2
+  path (see README "Design decisions and v2 path"). Do not add a sidecar or hosted
+  provider unless asked.
 - LLM: Claude API (Anthropic) for the agent
 - File storage: local filesystem for v1, behind a storage interface so an S3 adapter
   is a drop-in swap later
@@ -125,6 +129,10 @@ API-key guard, infra (Dockerfile, K8s, CI).
   chunker without being asked; if improving it, keep CHUNK_SIZE / CHUNK_OVERLAP config.
 - Extraction uses the strategy pattern so new formats (e.g. OCR for scanned PDFs) are
   added as new `TextExtractor` implementations, never by editing the dispatcher.
+- Embedding model and vectors are coupled: ingestion and query embedding must use the
+  same model, and the Qdrant collection's vector size must equal the model's dimension
+  (EMBEDDING_DIMENSIONS). Changing the model means a new collection and re-ingesting
+  all documents. The embedding service verifies output dimension at runtime.
 
 ## Constraints for v1 (do NOT build these yet)
 
