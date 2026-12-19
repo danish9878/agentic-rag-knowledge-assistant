@@ -6,6 +6,7 @@ import { DocumentsService } from '../documents/documents.service';
 import { DocumentStatus } from '../documents/schemas/document.schema';
 import { StorageService } from '../storage/storage.service';
 import { ExtractionService } from '../extraction/extraction.service';
+import { ChunkingService } from '../chunking/chunking.service';
 
 @Processor(INGESTION_QUEUE)
 export class IngestionProcessor extends WorkerHost {
@@ -15,6 +16,7 @@ export class IngestionProcessor extends WorkerHost {
     private readonly documentsService: DocumentsService,
     private readonly storageService: StorageService,
     private readonly extractionService: ExtractionService,
+    private readonly chunkingService: ChunkingService,
   ) {
     super();
   }
@@ -47,11 +49,21 @@ export class IngestionProcessor extends WorkerHost {
         `Extracted ${extracted.text.length} chars from ${documentId}` +
           (extracted.pageCount ? ` (${extracted.pageCount} pages)` : ''),
       );
-      // --- next stages: chunk -> embed -> upsert (placeholders) ---
+
+      // Stage 2: chunk
+      const chunks = this.chunkingService.chunk(extracted.text);
+      this.logger.log(`Split ${documentId} into ${chunks.length} chunks`);
+
+      if (chunks.length === 0) {
+        throw new Error('Chunking produced no chunks');
+      }
+
+      // --- next stages: embed -> upsert (placeholders) ---
 
       await this.documentsService.updateStatus(
         documentId,
         DocumentStatus.PROCESSED,
+        { chunkCount: chunks.length },
       );
       this.logger.log(`Document ${documentId} processed`);
     } catch (err) {

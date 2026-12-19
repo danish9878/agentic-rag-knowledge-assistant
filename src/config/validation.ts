@@ -18,4 +18,7 @@ export const validationSchema = Joi.object({
   QDRANT_URL: Joi.string().uri().default('http://localhost:6333'),
 
   ANTHROPIC_API_KEY: Joi.string().required(),
+
+  CHUNK_SIZE: Joi.number().default(1000),
+  CHUNK_OVERLAP: Joi.number().default(150),
 });

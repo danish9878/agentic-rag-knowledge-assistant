@@ -20,6 +20,11 @@ export type AnthropicConfig = {
   apiKey: string;
 };
 
+export type ChunkingConfig = {
+  size: number;
+  overlap: number;
+};
+
 export type AppConfig = {
   nodeEnv: string;
   port: number;
@@ -29,6 +34,7 @@ export type AppConfig = {
   redis: RedisConfig;
   qdrant: QdrantConfig;
   anthropic: AnthropicConfig;
+  chunking: ChunkingConfig;
 };
 
 export default (): AppConfig => ({
@@ -51,5 +57,9 @@ export default (): AppConfig => ({
   },
   anthropic: {
     apiKey: process.env.ANTHROPIC_API_KEY || '',
+  },
+  chunking: {
+    size: Number(process.env.CHUNK_SIZE) || 1000,
+    overlap: Number(process.env.CHUNK_OVERLAP) || 150,
   },
 });

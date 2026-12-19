@@ -6,6 +6,7 @@ import { INGESTION_QUEUE } from './ingestion.constants';
 import { DocumentsModule } from '../documents/documents.module';
 import { StorageModule } from '../storage/storage.module';
 import { ExtractionModule } from '../extraction/extraction.module';
+import { ChunkingModule } from '../chunking/chunking.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { ExtractionModule } from '../extraction/extraction.module';
     forwardRef(() => DocumentsModule),
     StorageModule,
     ExtractionModule,
+    ChunkingModule,
   ],
   providers: [IngestionService, IngestionProcessor],
   exports: [IngestionService],
