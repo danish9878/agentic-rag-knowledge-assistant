@@ -2,7 +2,7 @@
 
 A backend service for chatting with your own documents. Upload a corpus of documents, then ask questions in natural language and get accurate answers grounded strictly in those documents, each with a sources list. When the documents don't support an answer, it says so rather than making one up.
 
-Built to demonstrate production-grade **agentic RAG**: a Claude-powered agent decides *whether* to search the knowledge base, *how many times*, and *whether it has enough context* before answering, via tool-calling, rather than blindly retrieving on every question.
+Built to demonstrate production-grade **agentic RAG**: a Claude-powered agent decides _whether_ to search the knowledge base, _how many times_, and _whether it has enough context_ before answering, via tool-calling, rather than blindly retrieving on every question.
 
 ## Why this exists
 
@@ -58,16 +58,16 @@ Text description of the flows:
 
 ## Tech stack
 
-| Concern | Choice |
-| --- | --- |
-| Framework | NestJS + TypeScript |
-| Queue / cache / sessions | Redis + BullMQ |
-| Vector store | Qdrant (self-hosted) |
-| Metadata + chat history | MongoDB |
-| Embeddings | Local open-source model (sentence-transformers) |
-| LLM / agent | Claude API (Anthropic) |
-| File storage | Local filesystem (S3 adapter behind interface) |
-| Infra | Docker, Kubernetes, GitHub Actions |
+| Concern                  | Choice                                          |
+| ------------------------ | ----------------------------------------------- |
+| Framework                | NestJS + TypeScript                             |
+| Queue / cache / sessions | Redis + BullMQ                                  |
+| Vector store             | Qdrant (self-hosted)                            |
+| Metadata + chat history  | MongoDB                                         |
+| Embeddings               | Local open-source model (sentence-transformers) |
+| LLM / agent              | Claude API (Anthropic)                          |
+| File storage             | Local filesystem (S3 adapter behind interface)  |
+| Infra                    | Docker, Kubernetes, GitHub Actions              |
 
 ## Getting started
 
@@ -96,6 +96,14 @@ All configuration is via environment variables. See `.env.example` for the full 
 ## Project status
 
 v1 in active development. Built incrementally in dependency order: ingestion, then retrieval + agent, then chat/API, then infra.
+
+## Implementation notes and known limitations
+
+Deliberate v1 simplifications, kept simple so the tradeoffs are clear:
+
+- **Chunking is fixed-size (by character count) with overlap.** This is a simple, deterministic baseline: the text is sliced into windows of a configured size (default 1000 characters) that overlap by a configured amount (default 150) to preserve context across boundaries. Because it splits purely on character offsets, a chunk can cut mid-sentence or mid-word; overlap softens the impact but does not eliminate it. Smarter, structure-aware chunking (sentence/paragraph boundaries, recursive, or semantic splitting) is on the roadmap. Chunk size and overlap are tunable via `CHUNK_SIZE` and `CHUNK_OVERLAP`.
+- **Digital documents only (no OCR).** Scanned or image-only PDFs have no text layer; the pipeline detects empty extraction and fails the document with a clear reason rather than storing an empty record. OCR is on the roadmap.
+- **File-type validation is mime-based.** Uploads are checked against an allowlist of mime types; deeper content validation is a future hardening step.
 
 ## Roadmap
 

@@ -60,19 +60,31 @@ Built in dependency order. Status as of the latest commit:
   access + `ingest`), `DocumentsController` (POST upload, GET list, GET by id), response
   DTO. Upload saves the file via storage, creates a PENDING record, enqueues an
   ingestion job.
+- `src/extraction/` — DONE. Strategy pattern: `TextExtractor` abstract contract with
+  `supports(mimeType)` + `extract(buffer)`, three implementations (PlainText, Pdf via
+  `pdf-parse`, Docx via `mammoth`), and `ExtractionService` dispatcher that picks the
+  first extractor supporting the mime type. Guards against empty output (scanned/empty
+  docs fail with a clear reason). Adding OCR later = one more extractor, no dispatcher
+  change.
+- `src/chunking/` — DONE. `ChunkingService` splits extracted text into fixed-size
+  character windows with overlap (configurable via CHUNK_SIZE / CHUNK_OVERLAP, defaults
+  1000 / 150), normalizing whitespace first. Each chunk carries index + start/end
+  offsets (position metadata for future citations).
 - `src/ingestion/` — IN PROGRESS. BullMQ queue + worker. `ingestion.constants.ts`
   (queue name, job name, payload shape), `IngestionService` (producer: enqueues with
-  retries/backoff), `IngestionProcessor` (worker: flips status PENDING -> PROCESSING ->
-  PROCESSED/FAILED). The extract -> chunk -> embed -> upsert stages are placeholders to
-  be filled next. Worker runs in the same process as the API for v1 (split into its own
-  deployment is a K8s-phase item).
+  retries/backoff), `IngestionProcessor` (worker: PENDING -> PROCESSING ->
+  PROCESSED/FAILED). Wired stages so far: extract (DONE) -> chunk (DONE) -> embed ->
+  upsert (next, placeholders). Records chunkCount on the document when processed. Worker
+  runs in the same process as the API for v1 (split into its own deployment is a
+  K8s-phase item).
 
 Root infrastructure in `app.module.ts`: ConfigModule (global), MongooseModule.forRootAsync,
 BullModule.forRootAsync, plus the feature modules whose lifecycle must boot with the app
 (IngestionModule, so its worker starts).
 
-Not yet built: retrieval + agent, chat/API layer (chat + conversations controllers),
-health probes, Swagger, API-key guard, infra (Dockerfile, K8s, CI).
+Not yet built: embedding + Qdrant upsert (the remaining ingestion stages), retrieval +
+agent, chat/API layer (chat + conversations controllers), health probes, Swagger,
+API-key guard, infra (Dockerfile, K8s, CI).
 
 ## Conventions
 
@@ -107,6 +119,12 @@ health probes, Swagger, API-key guard, infra (Dockerfile, K8s, CI).
   (avoids collisions and path-traversal; the original name is kept in the Mongo record).
 - The schema class is named `DocumentRecord`, not `Document`, to avoid collisions with
   Mongoose's and the DOM's `Document` types.
+- Chunking is fixed-size by character count with overlap: a deliberate v1 baseline, not
+  a finished design. It can cut mid-sentence/mid-word; overlap softens this. Structure-
+  aware/recursive/semantic chunking is a roadmap item. Do not silently "upgrade" the
+  chunker without being asked; if improving it, keep CHUNK_SIZE / CHUNK_OVERLAP config.
+- Extraction uses the strategy pattern so new formats (e.g. OCR for scanned PDFs) are
+  added as new `TextExtractor` implementations, never by editing the dispatcher.
 
 ## Constraints for v1 (do NOT build these yet)
 
