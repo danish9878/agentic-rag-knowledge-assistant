@@ -12,6 +12,9 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # uploaded files (local storage)
 /storage
 
+# downloaded embedding model weights
+/.models
+
 # Runtime data
 pids
 *.pid

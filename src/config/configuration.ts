@@ -25,6 +25,12 @@ export type ChunkingConfig = {
   overlap: number;
 };
 
+export type EmbeddingConfig = {
+  model: string;
+  dimensions: number;
+  cacheDir: string;
+};
+
 export type AppConfig = {
   nodeEnv: string;
   port: number;
@@ -35,6 +41,7 @@ export type AppConfig = {
   qdrant: QdrantConfig;
   anthropic: AnthropicConfig;
   chunking: ChunkingConfig;
+  embedding: EmbeddingConfig;
 };
 
 export default (): AppConfig => ({
@@ -61,5 +68,10 @@ export default (): AppConfig => ({
   chunking: {
     size: Number(process.env.CHUNK_SIZE) || 1000,
     overlap: Number(process.env.CHUNK_OVERLAP) || 150,
+  },
+  embedding: {
+    model: process.env.EMBEDDING_MODEL || 'Xenova/all-MiniLM-L6-v2',
+    dimensions: Number(process.env.EMBEDDING_DIMENSIONS) || 384,
+    cacheDir: process.env.EMBEDDING_CACHE_DIR || './.models',
   },
 });

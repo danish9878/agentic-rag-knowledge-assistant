@@ -164,6 +164,7 @@ Planned enhancements beyond v1:
 - [ ] Conversation-history summarization for long sessions
 - [ ] Full authentication (v1 ships a simple API-key guard)
 - [ ] S3 storage adapter (interface already in place)
+- [ ] error handling through a built-in and global exceptions layer
 
 ## License
 

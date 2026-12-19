@@ -7,6 +7,7 @@ import { DocumentsModule } from '../documents/documents.module';
 import { StorageModule } from '../storage/storage.module';
 import { ExtractionModule } from '../extraction/extraction.module';
 import { ChunkingModule } from '../chunking/chunking.module';
+import { EmbeddingModule } from '../embedding/embedding.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { ChunkingModule } from '../chunking/chunking.module';
     StorageModule,
     ExtractionModule,
     ChunkingModule,
+    EmbeddingModule,
   ],
   providers: [IngestionService, IngestionProcessor],
   exports: [IngestionService],

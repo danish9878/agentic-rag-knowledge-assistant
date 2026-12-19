@@ -7,6 +7,7 @@ import { DocumentStatus } from '../documents/schemas/document.schema';
 import { StorageService } from '../storage/storage.service';
 import { ExtractionService } from '../extraction/extraction.service';
 import { ChunkingService } from '../chunking/chunking.service';
+import { EmbeddingService } from '../embedding/embedding.service';
 
 @Processor(INGESTION_QUEUE)
 export class IngestionProcessor extends WorkerHost {
@@ -17,6 +18,7 @@ export class IngestionProcessor extends WorkerHost {
     private readonly storageService: StorageService,
     private readonly extractionService: ExtractionService,
     private readonly chunkingService: ChunkingService,
+    private readonly embeddingService: EmbeddingService,
   ) {
     super();
   }
@@ -58,7 +60,16 @@ export class IngestionProcessor extends WorkerHost {
         throw new Error('Chunking produced no chunks');
       }
 
-      // --- next stages: embed -> upsert (placeholders) ---
+      // Stage 3: embed
+      const vectors = await this.embeddingService.embed(
+        chunks.map((c) => c.content),
+      );
+      this.logger.log(
+        `Embedded ${vectors.length} chunks for ${documentId} ` +
+          `(${this.embeddingService.dimensions} dims)`,
+      );
+
+      // --- next stage: upsert vectors + chunk metadata into Qdrant ---
 
       await this.documentsService.updateStatus(
         documentId,

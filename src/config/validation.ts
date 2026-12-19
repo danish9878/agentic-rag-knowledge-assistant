@@ -21,4 +21,8 @@ export const validationSchema = Joi.object({
 
   CHUNK_SIZE: Joi.number().default(1000),
   CHUNK_OVERLAP: Joi.number().default(150),
+
+  EMBEDDING_MODEL: Joi.string().default('Xenova/all-MiniLM-L6-v2'),
+  EMBEDDING_DIMENSIONS: Joi.number().default(384),
+  EMBEDDING_CACHE_DIR: Joi.string().default('./.models'),
 });
