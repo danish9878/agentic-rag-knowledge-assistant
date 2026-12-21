@@ -8,6 +8,7 @@ import { StorageService } from '../storage/storage.service';
 import { ExtractionService } from '../extraction/extraction.service';
 import { ChunkingService } from '../chunking/chunking.service';
 import { EmbeddingService } from '../embedding/embedding.service';
+import { VectorStoreService } from '../vector-store/vector-store.service';
 
 @Processor(INGESTION_QUEUE)
 export class IngestionProcessor extends WorkerHost {
@@ -19,6 +20,7 @@ export class IngestionProcessor extends WorkerHost {
     private readonly extractionService: ExtractionService,
     private readonly chunkingService: ChunkingService,
     private readonly embeddingService: EmbeddingService,
+    private readonly vectorStore: VectorStoreService,
   ) {
     super();
   }
@@ -69,7 +71,12 @@ export class IngestionProcessor extends WorkerHost {
           `(${this.embeddingService.dimensions} dims)`,
       );
 
-      // --- next stage: upsert vectors + chunk metadata into Qdrant ---
+      // Stage 4: store vectors
+      await this.vectorStore.upsertDocumentChunks(
+        { documentId, originalName: doc.originalName },
+        chunks,
+        vectors,
+      );
 
       await this.documentsService.updateStatus(
         documentId,

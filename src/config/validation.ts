@@ -16,6 +16,7 @@ export const validationSchema = Joi.object({
   REDIS_PORT: Joi.number().default(6379),
 
   QDRANT_URL: Joi.string().uri().default('http://localhost:6333'),
+  QDRANT_COLLECTION: Joi.string().default('document_chunks'),
 
   ANTHROPIC_API_KEY: Joi.string().required(),
 

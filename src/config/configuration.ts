@@ -14,6 +14,7 @@ export type RedisConfig = {
 
 export type QdrantConfig = {
   url: string;
+  collection: string;
 };
 
 export type AnthropicConfig = {
@@ -61,6 +62,7 @@ export default (): AppConfig => ({
   },
   qdrant: {
     url: process.env.QDRANT_URL || 'http://localhost:6333',
+    collection: process.env.QDRANT_COLLECTION || 'document_chunks',
   },
   anthropic: {
     apiKey: process.env.ANTHROPIC_API_KEY || '',

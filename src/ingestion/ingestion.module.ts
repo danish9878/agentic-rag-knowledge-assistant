@@ -8,6 +8,7 @@ import { StorageModule } from '../storage/storage.module';
 import { ExtractionModule } from '../extraction/extraction.module';
 import { ChunkingModule } from '../chunking/chunking.module';
 import { EmbeddingModule } from '../embedding/embedding.module';
+import { VectorStoreModule } from '../vector-store/vector-store.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { EmbeddingModule } from '../embedding/embedding.module';
     ExtractionModule,
     ChunkingModule,
     EmbeddingModule,
+    VectorStoreModule,
   ],
   providers: [IngestionService, IngestionProcessor],
   exports: [IngestionService],
