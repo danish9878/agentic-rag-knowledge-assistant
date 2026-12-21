@@ -146,6 +146,10 @@ Known weakness: splits ignore structure, so a chunk can start or end mid-sentenc
 4. **Semantic chunking.** Place boundaries where the topic shifts, detected by embedding similarity between adjacent sentences. Higher quality, higher ingestion cost.
 5. **Measure before tuning.** Build a small retrieval evaluation set (questions with known answer passages) and compare strategies on hit rate, rather than tuning chunk size by feel.
 
+## Architecture decisions
+
+Every significant design choice is recorded as an Architecture Decision Record in [`docs/adr/`](docs/adr/README.md): the context, the decision, the alternatives considered, and the consequences.
+
 ## Roadmap
 
 Planned enhancements beyond v1:

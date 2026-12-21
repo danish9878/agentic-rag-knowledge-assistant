@@ -74,21 +74,34 @@ Built in dependency order. Status as of the latest commit:
   character windows with overlap (configurable via CHUNK_SIZE / CHUNK_OVERLAP, defaults
   1000 / 150), normalizing whitespace first. Each chunk carries index + start/end
   offsets (position metadata for future citations).
-- `src/ingestion/` — IN PROGRESS. BullMQ queue + worker. `ingestion.constants.ts`
+- `src/embedding/` — DONE. `EmbeddingService` abstract contract (`embed`, `embedOne`,
+  `dimensions`) bound to `LocalEmbeddingService` (Transformers.js, MiniLM, 384 dims,
+  mean pooling + normalize, batches of 16). Model loads once in `onModuleInit`; weights
+  cached in EMBEDDING_CACHE_DIR (./.models, gitignored). Never use the library's default
+  cache inside node_modules: it causes a restart loop under `start:dev`.
+- `src/vector-store/` — DONE. `VectorStoreService` abstract contract bound to
+  `QdrantVectorStoreService`. Creates the collection at boot (cosine, size =
+  EMBEDDING_DIMENSIONS, keyword index on documentId) or refuses to start on a size
+  mismatch. Deterministic point IDs (UUID from sha256 of documentId:chunkIndex),
+  delete-then-upsert per document, `wait: true`, batches of 100. Payload carries chunk
+  text + documentId, originalName, chunkIndex, offsets. `search` is added in the
+  retrieval phase.
+- `src/ingestion/` — DONE. BullMQ queue + worker. `ingestion.constants.ts`
   (queue name, job name, payload shape), `IngestionService` (producer: enqueues with
   retries/backoff), `IngestionProcessor` (worker: PENDING -> PROCESSING ->
-  PROCESSED/FAILED). Wired stages so far: extract (DONE) -> chunk (DONE) -> embed ->
-  upsert (next, placeholders). Records chunkCount on the document when processed. Worker
-  runs in the same process as the API for v1 (split into its own deployment is a
-  K8s-phase item).
+  PROCESSED/FAILED) running extract -> chunk -> embed -> upsert. Records chunkCount on
+  the document when processed. Worker runs in the same process as the API for v1 (split
+  into its own deployment is a K8s-phase item).
 
 Root infrastructure in `app.module.ts`: ConfigModule (global), MongooseModule.forRootAsync,
 BullModule.forRootAsync, plus the feature modules whose lifecycle must boot with the app
 (IngestionModule, so its worker starts).
 
-Not yet built: embedding + Qdrant upsert (the remaining ingestion stages), retrieval +
-agent, chat/API layer (chat + conversations controllers), health probes, Swagger,
-API-key guard, infra (Dockerfile, K8s, CI).
+Local dependencies via docker-compose: Redis and Qdrant (pin the Qdrant image version).
+
+Not yet built: retrieval + agent, chat/API layer (chat + conversations controllers),
+document delete endpoint, health probes, Swagger, API-key guard, infra (Dockerfile,
+K8s, CI).
 
 ## Conventions
 
@@ -105,6 +118,13 @@ API-key guard, infra (Dockerfile, K8s, CI).
   misconfig.
 - API docs: Swagger/OpenAPI auto-generated.
 - Commits: Conventional Commits (feat, fix, chore, docs, refactor, test, ci).
+- Architecture Decision Records live in `docs/adr/` (numbered `NNNN-title.md`, index in
+  `docs/adr/README.md`). When a change makes or reverses a significant design decision
+  (a new dependency or service, a data model or storage choice, a cross-cutting pattern,
+  a deliberate tradeoff or limitation), add a new ADR and an index row in the same
+  change. Never rewrite an accepted ADR's decision; supersede it with a new one and
+  update the old one's status. Update "pending implementation" statuses to "Accepted"
+  once built.
 - Formatting/linting: oxlint + Prettier; enforced via Husky + lint-staged pre-commit
   and commitlint on commit messages.
 - No em dashes in generated content.
