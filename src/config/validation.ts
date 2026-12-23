@@ -26,4 +26,7 @@ export const validationSchema = Joi.object({
   EMBEDDING_MODEL: Joi.string().default('Xenova/all-MiniLM-L6-v2'),
   EMBEDDING_DIMENSIONS: Joi.number().default(384),
   EMBEDDING_CACHE_DIR: Joi.string().default('./.models'),
+
+  RETRIEVAL_TOP_K: Joi.number().integer().min(1).default(5),
+  RETRIEVAL_MIN_SCORE: Joi.number().min(0).max(1).default(0.3),
 });

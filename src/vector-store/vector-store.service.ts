@@ -9,6 +9,17 @@ export interface ChunkPayload {
   endOffset: number;
 }
 
+export interface SearchResult {
+  score: number;
+  payload: ChunkPayload;
+}
+
+export interface SearchOptions {
+  limit: number;
+  minScore?: number;
+  documentIds?: string[];
+}
+
 export abstract class VectorStoreService {
   /** Replace all stored chunks for a document with the given chunks + vectors. */
   abstract upsertDocumentChunks(
@@ -19,4 +30,9 @@ export abstract class VectorStoreService {
 
   /** Remove every chunk belonging to a document. */
   abstract deleteDocument(documentId: string): Promise<void>;
+
+  abstract search(
+    vector: number[],
+    options: SearchOptions,
+  ): Promise<SearchResult[]>;
 }

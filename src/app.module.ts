@@ -8,6 +8,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { DocumentsModule } from './documents/documents.module';
 import { BullModule } from '@nestjs/bullmq';
 import { IngestionModule } from './ingestion/ingestion.module';
+import { RetrievalModule } from './retrieval/retrieval.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { IngestionModule } from './ingestion/ingestion.module';
     }),
     DocumentsModule,
     IngestionModule,
+    RetrievalModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -3,7 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { createHash } from 'crypto';
 import { TextChunk } from '../chunking/chunking.types';
-import { ChunkPayload, VectorStoreService } from './vector-store.service';
+import {
+  ChunkPayload,
+  SearchOptions,
+  SearchResult,
+  VectorStoreService,
+} from './vector-store.service';
 
 const UPSERT_BATCH_SIZE = 100;
 
@@ -104,6 +109,28 @@ export class QdrantVectorStoreService
       wait: true,
       filter: { must: [{ key: 'documentId', match: { value: documentId } }] },
     });
+  }
+
+  async search(
+    vector: number[],
+    { limit, minScore, documentIds }: SearchOptions,
+  ): Promise<SearchResult[]> {
+    const filter = documentIds?.length
+      ? { must: [{ key: 'documentId', match: { any: documentIds } }] }
+      : undefined;
+
+    const response = await this.client.query(this.collection, {
+      query: vector,
+      limit,
+      score_threshold: minScore,
+      filter,
+      with_payload: true,
+    });
+
+    return response.points.map((point) => ({
+      score: point.score,
+      payload: point.payload as unknown as ChunkPayload,
+    }));
   }
 
   /**

@@ -32,6 +32,11 @@ export type EmbeddingConfig = {
   cacheDir: string;
 };
 
+export type RetrievalConfig = {
+  topK: number;
+  minScore: number;
+};
+
 export type AppConfig = {
   nodeEnv: string;
   port: number;
@@ -43,6 +48,7 @@ export type AppConfig = {
   anthropic: AnthropicConfig;
   chunking: ChunkingConfig;
   embedding: EmbeddingConfig;
+  retrieval: RetrievalConfig;
 };
 
 export default (): AppConfig => ({
@@ -75,5 +81,9 @@ export default (): AppConfig => ({
     model: process.env.EMBEDDING_MODEL || 'Xenova/all-MiniLM-L6-v2',
     dimensions: Number(process.env.EMBEDDING_DIMENSIONS) || 384,
     cacheDir: process.env.EMBEDDING_CACHE_DIR || './.models',
+  },
+  retrieval: {
+    topK: Number(process.env.RETRIEVAL_TOP_K) || 5,
+    minScore: Number(process.env.RETRIEVAL_MIN_SCORE ?? 0.3),
   },
 });
